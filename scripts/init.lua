@@ -15,6 +15,7 @@
 local mod = {
 	id = "chinesePatch",
 	name = "简体中文补丁",
+	icon = "img/icon.png",
 	version = "1.0.2",
 	modApiVersion = "2.9.7",
 	gameVersion = "1.2.93",
