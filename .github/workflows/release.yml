@@ -1,0 +1,85 @@
+name: Package & Release
+
+on:
+  # 推送 v 开头的版本标签时自动发版，例如 git tag v1.0.2 && git push origin v1.0.2
+  push:
+    tags:
+      - "v*"
+  # 允许在 GitHub Actions 网页手动触发发版
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号（如 v1.0.2；留空则自动按当前时间生成）"
+        required: false
+        type: string
+      prerelease:
+        description: "标记为预发布版本 (Pre-release)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            TAG="${{ inputs.version }}"
+            if [ -z "$TAG" ]; then
+              TAG="v$(date -u +%Y%m%d-%H%M)"
+            fi
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Build and verify playable zip
+        shell: bash
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          ZIP="ChinesePatch-${TAG}.zip"
+          # git archive 自动遵循 .gitattributes 的 export-ignore 与已跟踪文件范围
+          # README 要求安装目录名为 ChinesePatch，因此压缩包第一层固定为 ChinesePatch/
+          git archive --format=zip --prefix=ChinesePatch/ -o "$ZIP" HEAD
+
+          python3 - "$ZIP" <<'EOF'
+          import sys, zipfile
+
+          path = sys.argv[1]
+          with zipfile.ZipFile(path) as zf:
+              names = zf.namelist()
+
+          assert "ChinesePatch/scripts/init.lua" in names, "zip 中缺少 ChinesePatch/scripts/init.lua"
+          assert "ChinesePatch/localization/dictionary.lua" in names, "zip 中缺少汉化词库 dictionary.lua"
+          forbidden = (".github/", ".workbuddy-ai/", ".gitignore", ".gitattributes", "docs/", "tools/")
+          for name in names:
+              for bad in forbidden:
+                  assert bad not in name, f"zip 中混入非游玩文件: {name}"
+
+          print(f"Zip verified OK: {path} ({len(names)} entries)")
+          for name in names:
+              print(" ", name)
+          EOF
+
+      - name: Create Release and upload zip
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ChinesePatch ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || false }}
+          files: ChinesePatch-*.zip

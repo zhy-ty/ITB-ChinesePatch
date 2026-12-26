@@ -12,3 +12,6 @@ Desktop.ini
 *.bak
 *.tmp
 *~
+
+# 本地 AI 工作区记录
+.workbuddy-ai/

@@ -30,7 +30,7 @@
 
 ## 安装
 
-1. 从本项目的 Releases 页面下载最新版本（或直接下载本仓库源码）。
+1. 从本项目的 **Releases** 页面下载最新发布的 `ChinesePatch-*.zip`（解压后第一层就是 `ChinesePatch/`）；也可点仓库页 **Code → Download ZIP** 下载源码包（此时需把解压出的 `仓库名-main` 文件夹重命名为 `ChinesePatch` 再放进 `mods/`）。
 2. 把整个 `ChinesePatch` 文件夹放到游戏目录下的 `mods/` 文件夹中，最终路径应为：
 
    ```
